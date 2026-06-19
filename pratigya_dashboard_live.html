@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pratigya Diwas — UPSC June 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f1117;color:#e2e8f0;font-size:14px}
+header{background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);padding:20px 32px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #3730a3}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-dot{width:10px;height:10px;border-radius:50%;background:#f59e0b}
+h1{font-size:18px;font-weight:600;letter-spacing:0.3px;color:#fff}
+.header-meta{font-size:12px;color:#a5b4fc}
+.kpi-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:20px 32px}
+.kpi{background:#1e2130;border:1px solid #2d3148;border-radius:10px;padding:16px 18px}
+.kpi-label{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px}
+.kpi-value{font-size:24px;font-weight:700;color:#e2e8f0}
+.kpi-sub{font-size:11px;color:#64748b;margin-top:4px}
+.kpi.green .kpi-value{color:#34d399}
+.kpi.amber .kpi-value{color:#f59e0b}
+.kpi.red .kpi-value{color:#f87171}
+.kpi.blue .kpi-value{color:#60a5fa}
+.section{padding:0 32px 28px}
+.section-title{font-size:13px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.section-title::after{content:'';flex:1;height:1px;background:#1e2130}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:#1e2130;border:1px solid #2d3148;border-radius:10px;padding:18px}
+canvas{max-height:240px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{background:#13151f}
+th{padding:9px 12px;text-align:left;font-weight:500;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.4px;border-bottom:1px solid #2d3148;white-space:nowrap}
+td{padding:8px 12px;border-bottom:1px solid #1a1d2b;color:#cbd5e1}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#252840}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.badge-green{background:#064e3b;color:#34d399}
+.badge-red{background:#450a0a;color:#f87171}
+.badge-amber{background:#451a03;color:#f59e0b}
+.bar-wrap{display:flex;align-items:center;gap:8px}
+.bar-bg{flex:1;height:6px;background:#2d3148;border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width 0.3s}
+.bar-fill.green{background:#34d399}
+.bar-fill.amber{background:#f59e0b}
+.bar-fill.red{background:#f87171}
+.pct-label{font-size:11px;min-width:38px;text-align:right;color:#94a3b8}
+.today-badge{background:#312e81;color:#a5b4fc;font-size:11px;padding:2px 8px;border-radius:12px;margin-left:8px}
+.mtd-gap{color:#f87171;font-size:12px}
+.loader{text-align:center;padding:80px 32px;color:#64748b;font-size:14px;letter-spacing:0.3px}
+.spinner{width:32px;height:32px;border:2px solid #2d3148;border-top-color:#6366f1;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.error-banner{margin:20px 32px;padding:14px 18px;background:#450a0a;border:1px solid #7f1d1d;border-radius:8px;color:#fca5a5;font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    <div>
+      <h1>Pratigya Diwas — UPSC Revenue Dashboard</h1>
+      <div style="font-size:12px;color:#a5b4fc;margin-top:2px">June 2026 · Day-on-Day Targets vs Actuals</div>
+    </div>
+  </div>
+  <div class="header-meta" id="last-ts">Connecting to sheet…</div>
+</header>
+
+<!-- KPI bar: values filled by JS -->
+<div class="kpi-bar">
+  <div class="kpi amber">
+    <div class="kpi-label">MTD Orders Achieved</div>
+    <div class="kpi-value" id="kpi-orders">—</div>
+    <div class="kpi-sub" id="kpi-orders-sub">—</div>
+  </div>
+  <div class="kpi red">
+    <div class="kpi-label">MTD Achievement %</div>
+    <div class="kpi-value" id="kpi-ach">—</div>
+    <div class="kpi-sub" id="kpi-ach-sub">—</div>
+  </div>
+  <div class="kpi blue">
+    <div class="kpi-label">MTD Collection (Cr)</div>
+    <div class="kpi-value" id="kpi-coll">—</div>
+    <div class="kpi-sub" id="kpi-coll-sub">—</div>
+  </div>
+  <div class="kpi green">
+    <div class="kpi-label">AOP Orders Target</div>
+    <div class="kpi-value" id="kpi-aop">—</div>
+    <div class="kpi-sub" id="kpi-aop-sub">—</div>
+  </div>
+  <div class="kpi blue">
+    <div class="kpi-label">Total Batch Rev Target</div>
+    <div class="kpi-value" id="kpi-rev">—</div>
+    <div class="kpi-sub" id="kpi-rev-sub">—</div>
+  </div>
+</div>
+
+<div id="loading" class="loader">
+  <div class="spinner"></div>
+  Loading live data from Google Sheets…
+</div>
+
+<div id="main-content" style="display:none">
+  <div class="section">
+    <div class="section-title">Day-on-Day Orders: Target vs Achieved</div>
+    <div class="card"><canvas id="dodChart"></canvas></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">MTD Collection Trend (₹ Cr)</div>
+    <div class="card"><canvas id="collChart"></canvas></div>
+  </div>
+
+  <div class="section grid-2">
+    <div>
+      <div class="section-title">Daily Achievement % <span class="today-badge">Jun 2026</span></div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table>
+          <thead><tr><th>Date</th><th>Target</th><th>Achieved</th><th>Ach %</th><th>Status</th></tr></thead>
+          <tbody id="dod-table"></tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">Batch-wise Revenue Targets</div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table>
+          <thead><tr><th>Batch</th><th>Enroll Target</th><th>AoV (₹)</th><th>Rev (Cr)</th><th>Share</th></tr></thead>
+          <tbody id="batch-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" style="padding-bottom:40px">
+    <div class="section-title">Collection Achievement by Day</div>
+    <div class="card"><canvas id="achChart" style="max-height:180px"></canvas></div>
+  </div>
+</div>
+
+<script>
+// ✅ PASTE YOUR APPS SCRIPT WEB APP URL HERE
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbxoU3CEcIt0QtkTycqx0h8PJTKAHQ738Z6hcDDW_zUih7peOw-XLYyNQheJC6rHBgDXyg/exec';
+
+// Store chart instances so we can destroy & redraw on refresh
+const charts = {};
+
+function destroyCharts() {
+  Object.values(charts).forEach(c => c.destroy());
+}
+
+Chart.defaults.color       = '#64748b';
+Chart.defaults.borderColor = '#2d3148';
+Chart.defaults.font.family = "-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+Chart.defaults.font.size   = 11;
+
+async function loadAndRender() {
+  document.getElementById('last-ts').textContent = 'Refreshing…';
+
+  let DOD, BATCHES, MTD;
+
+  try {
+    const res  = await fetch(SHEET_URL);
+    const data = await res.json();
+    DOD     = data.dod;
+    BATCHES = data.batches;
+    MTD     = data.mtd;
+  } catch (err) {
+    document.getElementById('last-ts').textContent = '⚠️ Sheet unavailable';
+    document.getElementById('loading').innerHTML =
+      `<div class="error-banner">Could not load data from Google Sheets.<br>
+       Check your SHEET_URL or Apps Script deployment.<br>
+       <small style="opacity:0.7">${err.message}</small></div>`;
+    console.error(err);
+    return;
+  }
+
+  // --- KPI cards ---
+  const gap      = MTD.orders_target - MTD.orders_achieved;
+  const totalRev = BATCHES.reduce((s, b) => s + b.rev, 0);
+
+  document.getElementById('kpi-orders').textContent =
+    Number(MTD.orders_achieved).toLocaleString('en-IN');
+  document.getElementById('kpi-orders-sub').innerHTML =
+    `Target: ${Number(MTD.orders_target).toLocaleString('en-IN')} &nbsp;·&nbsp;
+     <span class="mtd-gap">Gap: ${Number(gap).toLocaleString('en-IN')}</span>`;
+
+  document.getElementById('kpi-ach').textContent =
+    (MTD.ach_pct * 100).toFixed(1) + '%';
+  document.getElementById('kpi-ach-sub').textContent =
+    'As of last update';
+
+  document.getElementById('kpi-coll').textContent =
+    '₹' + Number(MTD.coll_achieved).toFixed(2) + ' Cr';
+  document.getElementById('kpi-coll-sub').textContent =
+    'Target: ₹' + Number(MTD.coll_target).toFixed(2) + ' Cr';
+
+  document.getElementById('kpi-aop').textContent =
+    Number(MTD.orders_target).toLocaleString('en-IN');
+  document.getElementById('kpi-aop-sub').textContent =
+    'New revised target';
+
+  document.getElementById('kpi-rev').textContent =
+    '₹' + totalRev.toFixed(1) + ' Cr';
+  document.getElementById('kpi-rev-sub').textContent =
+    BATCHES.length + ' UPSC batch segments';
+
+  // --- Show content, hide loader ---
+  document.getElementById('loading').style.display      = 'none';
+  document.getElementById('main-content').style.display = 'block';
+
+  // --- Destroy old charts before redrawing ---
+  destroyCharts();
+
+  const labels   = DOD.map(d => d.d);
+  const achieved = DOD.filter(d => d.oa > 0);
+
+  // DoD Orders bar chart
+  charts.dod = new Chart(document.getElementById('dodChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Target', data: DOD.map(d => d.ot),
+          backgroundColor: '#3730a3', borderRadius: 2, borderSkipped: false },
+        { label: 'Achieved', data: DOD.map(d => d.oa),
+          backgroundColor: DOD.map(d =>
+            d.oa >= d.ot ? '#34d399' : d.oa > 0 ? '#f59e0b' : '#2d3148'),
+          borderRadius: 2, borderSkipped: false }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top', labels: { usePointStyle: true, padding: 16 }}},
+      scales:  { x: { grid: { display: false }}, y: { grid: { color: '#1e2130' }}}
+    }
+  });
+
+  // Cumulative collection line chart
+  const cumTarget = [], cumAch = [];
+  let ct = 0, ca = 0;
+  DOD.forEach(d => {
+    ct += d.ct; ca += d.ca;
+    cumTarget.push(+ct.toFixed(2));
+    cumAch.push(ca > 0 ? +ca.toFixed(2) : null);
+  });
+
+  charts.coll = new Chart(document.getElementById('collChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Cumulative Target (Cr)', data: cumTarget,
+          borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.08)',
+          fill: true, tension: 0.3, pointRadius: 0 },
+        { label: 'Cumulative Achieved (Cr)', data: cumAch,
+          borderColor: '#34d399', backgroundColor: 'rgba(52,211,153,0.08)',
+          fill: true, tension: 0.3, pointRadius: 3, spanGaps: false }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top', labels: { usePointStyle: true, padding: 16 }}},
+      scales: {
+        x: { grid: { display: false }},
+        y: { grid: { color: '#1e2130' }, ticks: { callback: v => '₹' + v + ' Cr' }}
+      }
+    }
+  });
+
+  // Achievement % bar chart
+  charts.ach = new Chart(document.getElementById('achChart'), {
+    type: 'bar',
+    data: {
+      labels: achieved.map(d => d.d),
+      datasets: [{
+        label: 'Daily Achievement %',
+        data:  achieved.map(d => +(d.ap * 100).toFixed(1)),
+        backgroundColor: achieved.map(d =>
+          d.ap >= 1 ? '#34d399' : d.ap >= 0.8 ? '#f59e0b' : '#f87171'),
+        borderRadius: 3
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false }},
+      scales: {
+        x: { grid: { display: false }},
+        y: { grid: { color: '#1e2130' }, ticks: { callback: v => v + '%' }, min: 0, max: 130 }
+      }
+    }
+  });
+
+  // DoD table
+  const dodTb = document.getElementById('dod-table');
+  dodTb.innerHTML = '';
+  DOD.filter(r => r.oa > 0).forEach(r => {
+    const pct = (r.ap * 100).toFixed(1);
+    const cls = r.ap >= 1 ? 'badge-green' : r.ap >= 0.8 ? 'badge-amber' : 'badge-red';
+    dodTb.innerHTML += `<tr>
+      <td>${r.d}</td>
+      <td>${Number(r.ot).toLocaleString()}</td>
+      <td>${Number(r.oa).toLocaleString()}</td>
+      <td>${pct}%</td>
+      <td><span class="badge ${cls}">${r.ap >= 1 ? '✓ Beat' : '✗ Miss'}</span></td>
+    </tr>`;
+  });
+
+  // Batch table
+  const batchTb = document.getElementById('batch-table');
+  batchTb.innerHTML = '';
+  BATCHES.forEach(b => {
+    const share = (b.rev / totalRev * 100).toFixed(1);
+    const w     = Math.min(100, b.rev / totalRev * 100);
+    const cls   = w > 20 ? 'green' : w > 10 ? 'amber' : 'red';
+    batchTb.innerHTML += `<tr>
+      <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+          title="${b.name}">${b.name}</td>
+      <td>${Number(b.enroll).toLocaleString()}</td>
+      <td>₹${Number(b.aov).toLocaleString()}</td>
+      <td>₹${Number(b.rev).toFixed(2)} Cr</td>
+      <td>
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill ${cls}" style="width:${w}%"></div></div>
+          <span class="pct-label">${share}%</span>
+        </div>
+      </td>
+    </tr>`;
+  });
+
+  document.getElementById('last-ts').textContent =
+    'Updated: ' + new Date().toLocaleString('en-IN');
+}
+
+// Load on open, auto-refresh every 5 minutes
+loadAndRender();
+setInterval(loadAndRender, 5 * 60 * 1000);
+</script>
+</body>
+</html>
